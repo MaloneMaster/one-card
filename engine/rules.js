@@ -78,6 +78,7 @@ export function canPlayCard(card, { topCard, activeSuit, activeColor, attackStac
   }
 
   if (card.isJoker) {
+    if (topCard.rank === "JOKER_BW") return true;
     if (card.rank === "JOKER_BW") return refColor === "black";
     if (card.rank === "JOKER_COLOR") return refColor === "red";
     return false;

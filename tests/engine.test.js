@@ -279,6 +279,65 @@ test("joker color matching, preserved reference color, black->color counter, and
   assert.deepEqual(seat1View.playableCardIds, ["clubs_10"]); // only black card matches preserved activeColor!
 });
 
+test("joker rule split: BW cannot block COLOR attack, while COLOR is allowed on BW in normal turn", () => {
+  // (a) Attack defense (attackStack > 0): BW Joker cannot block/counter COLOR Joker attack
+  const atkState = createInitialState();
+  atkState.phase = PHASES.PLAYING;
+  atkState.activeSeats = [0, 1];
+  atkState.turnIndex = 0;
+  atkState.discardPile = [makeCard("hearts", "5"), makeCard(null, "JOKER_COLOR")];
+  atkState.activeSuit = null;
+  atkState.activeColor = "red";
+  atkState.attackStack = 7;
+  atkState.seats[0].hand = [makeCard(null, "JOKER_BW"), makeCard("hearts", "9")];
+
+  assert.equal(
+    canPlayCard(makeCard(null, "JOKER_BW"), {
+      topCard: makeCard(null, "JOKER_COLOR"),
+      activeSuit: null,
+      activeColor: "red",
+      attackStack: 7,
+    }),
+    false
+  );
+  const blockedRes = dispatchAction(atkState, {
+    type: "playCard",
+    seatId: 0,
+    cardId: "joker_bw",
+  });
+  assert.equal(blockedRes.ok, false);
+
+  // (b) Normal turn (attackStack === 0): COLOR Joker is allowed on top of BW Joker even when activeColor is black
+  const normalState = createInitialState();
+  normalState.phase = PHASES.PLAYING;
+  normalState.activeSeats = [0, 1];
+  normalState.turnIndex = 0;
+  normalState.discardPile = [makeCard("spades", "5"), makeCard(null, "JOKER_BW")];
+  normalState.activeSuit = null;
+  normalState.activeColor = "black";
+  normalState.attackStack = 0;
+  normalState.seats[0].hand = [makeCard(null, "JOKER_COLOR"), makeCard("clubs", "9")];
+  normalState.seats[1].hand = [makeCard("clubs", "10"), makeCard("hearts", "10")];
+
+  assert.equal(
+    canPlayCard(makeCard(null, "JOKER_COLOR"), {
+      topCard: makeCard(null, "JOKER_BW"),
+      activeSuit: null,
+      activeColor: "black",
+      attackStack: 0,
+    }),
+    true
+  );
+  const allowedRes = dispatchAction(normalState, {
+    type: "playCard",
+    seatId: 0,
+    cardId: "joker_color",
+  });
+  assert.equal(allowedRes.ok, true);
+  assert.equal(allowedRes.state.attackStack, 7);
+  assert.equal(allowedRes.state.activeColor, "black");
+});
+
 test("A + A stacking, matching-color joker counter on A, and mismatched joker rejection", () => {
   let state = createInitialState();
   state.phase = PHASES.PLAYING;
