@@ -467,7 +467,27 @@ io.on("connection", (socket) => {
         ack({ ok: false, error: "방장만 테이블 설정 및 라운드 시작을 할 수 있습니다." });
         return;
       }
-      const res = commitRoomAction(room, rawAction);
+      let nextAction = rawAction;
+      if (rawAction.type === "configureTable" && Array.isArray(rawAction.seats)) {
+        const assignedSeats = getAssignedSeatIds(room);
+        nextAction = {
+          ...rawAction,
+          seats: rawAction.seats.map((s, idx) => {
+            const id = typeof s?.id === "number" ? s.id : idx;
+            if (assignedSeats.has(id)) {
+              const memberForSeat = Array.from(room.members.values()).find((m) => m.seatId === id);
+              return {
+                ...s,
+                id,
+                controller: "human",
+                name: memberForSeat ? memberForSeat.name : s.name,
+              };
+            }
+            return s;
+          }),
+        };
+      }
+      const res = commitRoomAction(room, nextAction);
       ack({
         ok: res.ok,
         error: res.ok ? null : res.error,

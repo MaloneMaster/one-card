@@ -280,7 +280,12 @@ function renderSpectatorHandHtml(hand) {
 }
 
 function renderSeat(seat, view) {
-  const slot = el.seatSlots[seat.id];
+  const anchorSeatId =
+    typeof view.viewerSeatId === "number" && view.viewerSeatId >= 0 && view.viewerSeatId < 4
+      ? view.viewerSeatId
+      : 0;
+  const visualSlotIndex = (seat.id - anchorSeatId + 4) % 4;
+  const slot = el.seatSlots[visualSlotIndex];
   if (!slot) return;
 
   if (seat.effectiveController === "empty") {
@@ -1970,6 +1975,18 @@ transport.subscribe(({ events }) => {
   if (typeof transport.getRoomInfo === "function" && transport.getRoomInfo().roomCode) {
     if (view.phase !== PHASES.LOBBY && !el.lobbyModal.classList.contains("is-hidden")) {
       el.lobbyModal.classList.add("is-hidden");
+    } else if (
+      view.phase === PHASES.LOBBY &&
+      !el.lobbyModal.classList.contains("is-hidden") &&
+      !document.activeElement?.classList?.contains("lobby-seat-name-input")
+    ) {
+      draftLobbySeats = view.seats.map((s) => ({
+        id: s.id,
+        name: s.name,
+        controller: s.controller,
+      }));
+      draftFillEmptyWithAI = Boolean(view.config?.fillEmptyWithAI);
+      renderLobbySeats();
     }
     updateRoomUi();
   }
