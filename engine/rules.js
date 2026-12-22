@@ -99,13 +99,21 @@ export function validateComboPlay(cards, context) {
     return { valid: false, error: "현재 상황에 낼 수 없는 카드입니다." };
   }
   if (cards.length > 1) {
-    const baseRank = cards[0].rank;
-    for (const card of cards) {
-      if (card.isJoker) {
-        return { valid: false, error: "조커는 연타로 함께 제출할 수 없습니다." };
+    if (cards[0].isJoker) {
+      for (const card of cards) {
+        if (!card.isJoker) {
+          return { valid: false, error: "조커는 조커끼리만 연타로 제출할 수 있습니다." };
+        }
       }
-      if (card.rank !== baseRank) {
-        return { valid: false, error: "같은 숫자의 카드만 연타로 제출할 수 있습니다." };
+    } else {
+      const baseRank = cards[0].rank;
+      for (const card of cards) {
+        if (card.isJoker) {
+          return { valid: false, error: "조커는 조커끼리만 연타로 제출할 수 있습니다." };
+        }
+        if (card.rank !== baseRank) {
+          return { valid: false, error: "같은 숫자의 카드만 연타로 제출할 수 있습니다." };
+        }
       }
     }
   }
@@ -132,9 +140,10 @@ export function canComboDownToOne(hand, context = null) {
   }
   const groups = {};
   for (const card of hand) {
-    if (!card || card.isJoker) continue;
-    if (!groups[card.rank]) groups[card.rank] = [];
-    groups[card.rank].push(card);
+    if (!card) continue;
+    const key = card.isJoker ? "JOKER" : card.rank;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(card);
   }
   for (const group of Object.values(groups)) {
     if (group.length >= hand.length - 1) {

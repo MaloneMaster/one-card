@@ -494,7 +494,7 @@ function handlePlayCard(state, action, events, rng, now) {
     const isJokerCounter = Boolean(
       topCard && topCard.rank === "JOKER_BW" && lastCard.rank === "JOKER_COLOR"
     );
-    const addedDamage = lastCard.attackDamage;
+    const addedDamage = playedCards.reduce((sum, c) => sum + (c.attackDamage || 0), 0);
     state.activeSuit = null;
     state.attackStack += addedDamage;
     state.turnIndex = advanceTurnIndex(state.turnIndex, state.direction, 1, activeCount);

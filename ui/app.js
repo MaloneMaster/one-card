@@ -540,9 +540,9 @@ function renderPlayerHand(view, viewerSeat, isHumanViewer) {
       const isComboMatch =
         comboMode &&
         firstSelectedCard !== null &&
-        !card.isJoker &&
-        !firstSelectedCard.isJoker &&
-        card.rank === firstSelectedCard.rank;
+        (firstSelectedCard.isJoker
+          ? card.isJoker
+          : !card.isJoker && card.rank === firstSelectedCard.rank);
       const isPlayable = playableSet.has(card.id) || isComboMatch;
       const cardHtml = renderCardHtml(card, {
         size: "hand",
@@ -1627,7 +1627,7 @@ function bindEvents() {
       return;
     }
 
-    if (comboMode && !clickedCard.isJoker) {
+    if (comboMode) {
       touchFocusedCardId = null;
       const existingIdx = selectedComboIds.indexOf(cardId);
       if (existingIdx !== -1) {
@@ -1641,8 +1641,18 @@ function bindEvents() {
         selectedComboIds.push(cardId);
       } else {
         const firstCard = hand.find((c) => c.id === selectedComboIds[0]);
-        if (!firstCard || firstCard.rank !== clickedCard.rank) {
-          showToast("같은 숫자만 연타할 수 있어요", "alert");
+        const matchesCombo =
+          firstCard &&
+          (firstCard.isJoker
+            ? clickedCard.isJoker
+            : !clickedCard.isJoker && firstCard.rank === clickedCard.rank);
+        if (!matchesCombo) {
+          showToast(
+            firstCard?.isJoker || clickedCard.isJoker
+              ? "조커는 조커끼리만 연타할 수 있어요"
+              : "같은 숫자만 연타할 수 있어요",
+            "alert"
+          );
           render();
           return;
         }

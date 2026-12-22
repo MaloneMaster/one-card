@@ -338,6 +338,73 @@ test("joker rule split: BW cannot block COLOR attack, while COLOR is allowed on 
   assert.equal(allowedRes.state.activeColor, "black");
 });
 
+test("joker combo (BW + COLOR) deals +12 damage, preserves activeColor, and rejects joker+normal mix", () => {
+  // 1. BW -> COLOR on black suit
+  let blackState = createInitialState();
+  blackState.phase = PHASES.PLAYING;
+  blackState.activeSeats = [0, 1];
+  blackState.turnIndex = 0;
+  blackState.discardPile = [makeCard("spades", "5")];
+  blackState.activeSuit = "spades";
+  blackState.activeColor = "black";
+  blackState.seats[0].hand = [
+    makeCard(null, "JOKER_BW"),
+    makeCard(null, "JOKER_COLOR"),
+    makeCard("clubs", "9"),
+  ];
+  blackState.seats[1].hand = [makeCard("spades", "9"), makeCard("hearts", "9")];
+
+  // One Card pre-call should recognize 3 cards -> 2-joker combo -> 1 card left
+  const view0 = getPlayerView(blackState, 0);
+  assert.equal(view0.oneCardActionMode, "self_pre");
+  const called = dispatchAction(blackState, { type: "callOneCard", seatId: 0 });
+  assert.equal(called.ok, true);
+
+  // Reject mixing joker with normal card
+  const mixedRes = dispatchAction(called.state, {
+    type: "playCards",
+    seatId: 0,
+    cardIds: ["joker_bw", "clubs_9"],
+  });
+  assert.equal(mixedRes.ok, false);
+
+  // Allow BW + COLOR combo -> +5 + +7 = +12 attack stack, preserves black activeColor
+  const bwColorRes = dispatchAction(called.state, {
+    type: "playCards",
+    seatId: 0,
+    cardIds: ["joker_bw", "joker_color"],
+  });
+  assert.equal(bwColorRes.ok, true);
+  assert.equal(bwColorRes.state.attackStack, 12);
+  assert.equal(bwColorRes.state.activeSuit, null);
+  assert.equal(bwColorRes.state.activeColor, "black");
+  assert.equal(bwColorRes.state.seats[0].hand.length, 1);
+
+  // 2. COLOR -> BW on red suit
+  let redState = createInitialState();
+  redState.phase = PHASES.PLAYING;
+  redState.activeSeats = [0, 1];
+  redState.turnIndex = 0;
+  redState.discardPile = [makeCard("hearts", "5")];
+  redState.activeSuit = "hearts";
+  redState.activeColor = "red";
+  redState.seats[0].hand = [
+    makeCard(null, "JOKER_COLOR"),
+    makeCard(null, "JOKER_BW"),
+    makeCard("hearts", "9"),
+    makeCard("diamonds", "8"),
+  ];
+  const colorBwRes = dispatchAction(redState, {
+    type: "playCards",
+    seatId: 0,
+    cardIds: ["joker_color", "joker_bw"],
+  });
+  assert.equal(colorBwRes.ok, true);
+  assert.equal(colorBwRes.state.attackStack, 12);
+  assert.equal(colorBwRes.state.activeSuit, null);
+  assert.equal(colorBwRes.state.activeColor, "red");
+});
+
 test("A + A stacking, matching-color joker counter on A, and mismatched joker rejection", () => {
   let state = createInitialState();
   state.phase = PHASES.PLAYING;
