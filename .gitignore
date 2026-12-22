@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+*.log
+*.png
+*.jpg
+*.jpeg
+dist/
+.DS_Store
+Thumbs.db
